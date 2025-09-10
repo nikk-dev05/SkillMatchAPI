@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -27,6 +28,10 @@ public class Userservice implements UserDetailsService {
 		user.setPassword(passwordEncoder.encode(user.getPassword()));
 		
 		return userrepo.save(user);
+		
+	}
+	public List<User> pagination(Pageable pageable){
+		return userrepo.findAll(pageable).getContent();
 		
 	}
 	public List<User> allUsers(){

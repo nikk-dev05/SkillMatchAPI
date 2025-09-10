@@ -12,9 +12,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import in.sp.main.entities.Resume;
 import in.sp.main.services.Resumeservice;
@@ -26,21 +27,7 @@ public class ResumeController {
 	@Autowired
 	private Resumeservice resumeservice;
 
-	 @PostMapping("/add")
-	 @PreAuthorize("hasAuthority('ROLE_USER')")
-	public ResponseEntity<?> create_resume(@RequestBody Resume resume){
-		 if(resume.getSkills() == null || resume.getSkills().isBlank() ||
-		            resume.getEducation() == null || resume.getEducation().isBlank() ||
-		            resume.getExperience() == null || resume.getExperience().isBlank() 
-		          ) {
-			 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("please fill all the fields properly!!");
-		 }
-		Resume validresume= resumeservice.add_resume(resume);
-		 
-		return ResponseEntity.status(HttpStatus.CREATED).body(validresume);
-		
-		 
-	}
+	
 	 @GetMapping("/all")
 	 @PreAuthorize("hasAuthority('ROLE_ADMIN')")
 	 public List<Resume> getAlljobs(){
@@ -61,24 +48,23 @@ public class ResumeController {
 	 }
 	 @PutMapping("/update/{id}")
 	 @PreAuthorize("hasAuthority('ROLE_USER')")
-	 public ResponseEntity<?> update(@PathVariable int id,@RequestBody Resume updatedresume){
-		  Optional<Resume> optional= resumeservice.getOptional(id);
-		  if(optional.isEmpty()) {
-			  return ResponseEntity.status(HttpStatus.NOT_FOUND).body("invalid resume");
-		  }
-		  Resume existresume=optional.get();
-		   existresume.setSkills(updatedresume.getSkills());
-		   existresume.setEducation(updatedresume.getEducation());
-		   existresume.setExperience(updatedresume.getExperience());
-		 
-		   
-		   
-		Resume validresume= resumeservice.add_resume(existresume);
-		 return ResponseEntity.status(HttpStatus.CREATED).body(validresume);
-		  
-		  
-		 
+	 public ResponseEntity<?> updateResume(@PathVariable int id, @RequestParam("resume") MultipartFile file) {
+	     try {
+	         Optional<Resume> optional = resumeservice.getOptional(id);
+	         if (optional.isEmpty()) {
+	             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Resume with this ID not found");
+	         }
+
+	         Resume updatedResume = resumeservice.updateFile(id, file); 
+	         return ResponseEntity.status(HttpStatus.OK)
+	                 .body("Resume updated successfully: " + updatedResume.getFilename());
+
+	     } catch (Exception e) {
+	         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+	                 .body("Resume update failed: " + e.getMessage());
+	     }
 	 }
+
 	 
 	 @DeleteMapping("/delete/{id}")
 	 public  ResponseEntity<String >  delete(@PathVariable int id ) {
@@ -86,5 +72,26 @@ public class ResumeController {
 	resumeservice.deleVoid(id);
 	return ResponseEntity.ok("Resume deleted with this id "+id);
 	 }
+	 @PostMapping("/upload")
+	 @PreAuthorize("hasAuthority('ROLE_USER')")
+	 public ResponseEntity<?> uploadResume(@RequestParam("resume") MultipartFile file) {
+	     try {
+	         if (file.getSize() > 100 * 1024) {  
+	             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("File is too large !!!");
+	         }
+
+	       
+	         Resume savedResume = resumeservice.uploadFile(file);
+
+	         return ResponseEntity.status(HttpStatus.CREATED)
+	                 .body("Resume uploaded successfully: " + savedResume.getFilename());
+	     } catch (Exception e) {
+	         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+	                 .body("File upload failed: " + e.getMessage());
+	     }
+	 }
+
+
+
 	 
 }
